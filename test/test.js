@@ -6962,15 +6962,11 @@ group('retry myqcloud.com', function () {
     AutoSwitchHost: false,
     Timeout: 10000,
   });
-  const config = {
-    Bucket: 'cos-sdk-err-retry-1253960454',
-    Region: 'ap-chengdu',
-  };
   function getObject(Key, done, expectErr) {
     cos.getObject(
       {
-        Bucket: config.Bucket,
-        Region: config.Region,
+        Bucket: 'cos-sdk-err-retry-1253960454',
+        Region: 'ap-chengdu',
         Key,
       },
       function (err, data) {
@@ -7064,15 +7060,11 @@ group('retry tencentcos.cn', function () {
     Timeout: 10000,
     Domain: '{Bucket}.cos.{Region}.tencentcos.cn',
   });
-  const config = {
-    Bucket: 'cos-sdk-err-retry-1253960454',
-    Region: 'ap-chengdu',
-  };
   function getObject(Key, done, expectErr) {
     cos.getObject(
       {
-        Bucket: config.Bucket,
-        Region: config.Region,
+        Bucket: 'cos-sdk-err-retry-1253960454',
+        Region: 'ap-chengdu',
         Key,
       },
       function (err, data) {
