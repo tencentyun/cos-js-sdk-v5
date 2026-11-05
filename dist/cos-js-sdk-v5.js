@@ -11508,10 +11508,18 @@ var xmlParser = new XMLParser({
   // 忽略属性
   parseTagValue: false,
   // 关闭自动解析
-  trimValues: false // 关闭默认 trim
-  // 保持默认 processEntities: true，解码标准实体（&amp; &lt; &gt; &quot; &apos;），
+  trimValues: false,
+  // 关闭默认 trim
+  // 保持 processEntities 开启，解码标准实体（&amp; &lt; &gt; &quot; &apos;），
   // 否则含特殊字符的 Key / ETag / Tag 值会保留转义形式。
   // 实体类风险由下方 xml2json 中的 DOCTYPE/ENTITY 拒绝兜底（无自定义实体声明）。
+  // 默认的 maxTotalExpansions 为 1000：列表接口每条记录的 ETag 都是 &quot;xxx&quot;，
+  // 一页 1000 条即超限，解析抛错后被 xml2json 吞掉并返回 {}，表现为 getBucket 等接口成功但没有数据。
+  // 已拒绝 DOCTYPE/ENTITY，只剩 5 个标准实体，不存在实体膨胀攻击，因此放开该上限。
+  processEntities: {
+    enabled: true,
+    maxTotalExpansions: Infinity
+  }
 });
 var xmlBuilder = new XMLBuilder();
 var base64 = __webpack_require__(/*! ../lib/base64 */ "./lib/base64.js");
