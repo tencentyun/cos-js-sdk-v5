@@ -11,7 +11,9 @@ var xmlParser = new XMLParser({
   ignoreAttributes: true, // 忽略属性
   parseTagValue: false, // 关闭自动解析
   trimValues: false, // 关闭默认 trim
-  processEntities: false, // 关闭实体解析（COS 响应不含实体，关闭后从根上规避 XXE/实体扩展类风险）
+  // 保持默认 processEntities: true，解码标准实体（&amp; &lt; &gt; &quot; &apos;），
+  // 否则含特殊字符的 Key / ETag / Tag 值会保留转义形式。
+  // 实体类风险由下方 xml2json 中的 DOCTYPE/ENTITY 拒绝兜底（无自定义实体声明）。
 });
 var xmlBuilder = new XMLBuilder();
 var base64 = require('../lib/base64');
