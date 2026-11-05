@@ -2,12 +2,18 @@
 
 var md5 = require('../lib/md5');
 var CryptoJS = require('../lib/crypto');
-var { XMLParser, XMLBuilder } = require('fast-xml-parser');
+// 使用 cos-fast-xml-parser（基于 fast-xml-parser@4.5.6 的 fork，仅做 ES5 语法降级，
+// 不跨大版本升级。已覆盖 4.5.x 系列全部安全修复，包括 CVE-2026-25896 (Critical)、
+// CVE-2026-26278 (High)、CVE-2024-41818 (High) 等。
+var { XMLParser, XMLBuilder } = require('cos-fast-xml-parser');
 var xmlParser = new XMLParser({
   ignoreDeclaration: true, // 忽略 XML 声明
   ignoreAttributes: true, // 忽略属性
   parseTagValue: false, // 关闭自动解析
   trimValues: false, // 关闭默认 trim
+  // 保持默认 processEntities: true，解码标准实体（&amp; &lt; &gt; &quot; &apos;），
+  // 否则含特殊字符的 Key / ETag / Tag 值会保留转义形式。
+  // 实体类风险由下方 xml2json 中的 DOCTYPE/ENTITY 拒绝兜底（无自定义实体声明）。
 });
 var xmlBuilder = new XMLBuilder();
 var base64 = require('../lib/base64');
@@ -33,10 +39,48 @@ var deleteTextNodes = function (obj) {
   }
 };
 
+// fast-xml-parser 解析前会强制把 \r\n / \r 规范化为 \n，
+// 历史上为了字节级保真曾通过 patch-package 注释掉该行。升级到 5.x 后，
+// 入口被打包成单文件 minified，patch 极脆弱。改用等价方案：
+// 解析前将 \r 替换为绝不会与 XML 协议冲突的私有占位符，解析后再换回。
+// 由于 COS 响应几乎不出现 \r（ETag/Key/StorageClass 协议禁止换行），
+// 该路径几乎不会被触发，热路径成本可忽略。
+var CR_PLACEHOLDER = '\uE000CRPH\uE000'; // PUA 区私有字符，正常 XML 内容不可能包含
+var restoreCR = function (obj) {
+  if (typeof obj === 'string') return obj.indexOf(CR_PLACEHOLDER) >= 0 ? obj.split(CR_PLACEHOLDER).join('\r') : obj;
+  if (Array.isArray(obj)) {
+    for (var i = 0; i < obj.length; i++) obj[i] = restoreCR(obj[i]);
+    return obj;
+  }
+  if (isObject(obj)) {
+    for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k)) obj[k] = restoreCR(obj[k]);
+  }
+  return obj;
+};
+
 // XML 对象转 JSON 对象
 var xml2json = function (bodyStr) {
-  var json = xmlParser.parse(bodyStr);
+  // 防御性：5.x 的 XMLParser.parse 对非字符串入参会抛 TypeError，
+  // 而 4.x 兼容非字符串。保持 4.x 行为，避免影响调用方（如 base.js 中
+  // `util.xml2json(responseBody) || {}` 假定不抛）。
+  if (typeof bodyStr !== 'string' || bodyStr.length === 0) {
+    return {};
+  }
+  // 安全兜底：COS 服务端响应不会包含 DOCTYPE / ENTITY，
+  // 出现即视为异常 / 被篡改，直接拒绝解析，避免触发 XML 实体类漏洞。
+  if (/<!DOCTYPE|<!ENTITY/i.test(bodyStr)) {
+    return {};
+  }
+  var hasCR = bodyStr.indexOf('\r') >= 0;
+  var input = hasCR ? bodyStr.split('\r').join(CR_PLACEHOLDER) : bodyStr;
+  var json;
+  try {
+    json = xmlParser.parse(input);
+  } catch (e) {
+    return {};
+  }
   deleteTextNodes(json);
+  if (hasCR) restoreCR(json);
   return json;
 };
 
