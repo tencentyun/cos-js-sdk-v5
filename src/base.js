@@ -4357,8 +4357,12 @@ function _submitRequest(params, callback) {
     // 处理返回值
     var errorBody = json.Error || json;
     if (statusSuccess) {
-      // 正确返回，状态码 2xx 时，body 不会有 Error
-      cb(null, json);
+      // CompleteMultipartUpload 可能返回 2xx 但 body 里有 Error
+      if (json.Error && params.Action === 'name/cos:CompleteMultipartUpload') {
+        cb(util.error(new Error(errorBody.Message), { code: errorBody.Code, error: errorBody }));
+      } else {
+        cb(null, json);
+      }
     } else if (errorBody) {
       // 正常返回了 xml body，且有 Error 节点
       cb(util.error(new Error(errorBody.Message), { code: errorBody.Code, error: errorBody }));

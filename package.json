@@ -1,6 +1,6 @@
 {
   "name": "cos-js-sdk-v5",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "description": "JavaScript SDK for [腾讯云对象存储](https://cloud.tencent.com/product/cos)",
   "main": "dist/cos-js-sdk-v5.js",
   "types": "index.d.ts",
@@ -25,7 +25,7 @@
   },
   "homepage": "https://github.com/tencentyun/cos-js-sdk-v5#readme",
   "dependencies": {
-    "fast-xml-parser": "4.5.0"
+    "cos-fast-xml-parser": "1.0.0"
   },
   "devDependencies": {
     "@babel/core": "7.17.9",
