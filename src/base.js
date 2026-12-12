@@ -4293,6 +4293,7 @@ function _submitRequest(params, callback) {
         err = util.extend(err || {}, attrs);
         callback(err, null);
       } else {
+        if (typeof data === 'string') data = { body: data };
         // putObject 返回回调处理
         if (params.Action === 'name/cos:PutObject') {
           var pHeaders = {};
